@@ -292,6 +292,56 @@ db.exec(`
     updated_at TEXT NOT NULL
   );
 
+  CREATE TRIGGER IF NOT EXISTS trg_applications_unique_insert
+  BEFORE INSERT ON applications
+  WHEN NEW.is_demo = 0
+  BEGIN
+    SELECT RAISE(ABORT, 'duplicate application name')
+    WHERE EXISTS (
+      SELECT 1 FROM applications
+      WHERE is_demo = 0
+        AND lower(trim(name)) = lower(trim(NEW.name))
+    );
+    SELECT RAISE(ABORT, 'duplicate application target')
+    WHERE NEW.repository_id IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM applications
+        WHERE is_demo = 0
+          AND repository_id = NEW.repository_id
+          AND app_type = NEW.app_type
+          AND environment = NEW.environment
+      );
+  END;
+
+  CREATE TRIGGER IF NOT EXISTS trg_applications_unique_update
+  BEFORE UPDATE ON applications
+  WHEN NEW.is_demo = 0
+  BEGIN
+    SELECT RAISE(ABORT, 'duplicate application name')
+    WHERE NEW.name IS NOT OLD.name
+      AND EXISTS (
+        SELECT 1 FROM applications
+        WHERE id <> NEW.id
+          AND is_demo = 0
+          AND lower(trim(name)) = lower(trim(NEW.name))
+      );
+    SELECT RAISE(ABORT, 'duplicate application target')
+    WHERE (
+        NEW.repository_id IS NOT OLD.repository_id
+        OR NEW.app_type IS NOT OLD.app_type
+        OR NEW.environment IS NOT OLD.environment
+      )
+      AND NEW.repository_id IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM applications
+        WHERE id <> NEW.id
+          AND is_demo = 0
+          AND repository_id = NEW.repository_id
+          AND app_type = NEW.app_type
+          AND environment = NEW.environment
+      );
+  END;
+
   CREATE TABLE IF NOT EXISTS application_env (
     application_id TEXT PRIMARY KEY,
     env_content_enc TEXT NOT NULL DEFAULT '',
@@ -634,7 +684,7 @@ function seedDemoData(): void {
       "pipe-checkout-prod",
       "succeeded",
       "8f31c4a",
-      "演示用户",
+      "林舟",
       "medium",
       JSON.stringify(completedSteps("production")),
       JSON.stringify(successfulLogs),
@@ -673,7 +723,7 @@ function seedDemoData(): void {
       "pipe-checkout-prod",
       "waiting_approval",
       "1a909bf",
-      "演示用户",
+      "林舟",
       "high",
       JSON.stringify(approvals),
       JSON.stringify([
@@ -760,7 +810,7 @@ function seedDemoData(): void {
     });
 
     const audits = [
-      ["演示用户", "pipeline.approved", "支付服务生产发布 / #842", "success", 5],
+      ["林舟", "pipeline.approved", "支付服务生产发布 / #842", "success", 5],
       ["Codex Agent", "pipeline.failed", "边缘网关安全发布 / #139", "failed", 42],
       ["系统", "cloud.inventory.scanned", "腾讯云 · 生产", "success", 58],
       ["Webhook", "repository.push", "web-console / 3b7de19", "success", 62],

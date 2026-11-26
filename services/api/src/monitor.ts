@@ -40,7 +40,7 @@ async function checkGroup(serverId: string, deployments: DeploymentRecord[]) {
   const lines = deployments
     .map(
       (deployment) =>
-        `start=$(date +%s%3N); code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 'http://127.0.0.1:${deployment.port}${deployment.healthPath || "/"}' 2>/dev/null || echo 000); end=$(date +%s%3N); echo "H|${deployment.id}|$code|$((end-start))"`,
+        `code=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 5 'http://127.0.0.1:${deployment.port}${deployment.healthPath || "/"}' 2>/dev/null || true); echo "H|${deployment.id}|\${code:-000 0}"`,
     )
     .join("; ");
   const result = await execServerCommand(serverId, lines, {
@@ -51,11 +51,14 @@ async function checkGroup(serverId: string, deployments: DeploymentRecord[]) {
     { httpStatus: number; responseMs: number }
   >();
   for (const line of result.stdout.split(/\r?\n/)) {
-    const match = line.match(/^H\|([^|]+)\|(\d+)\|(\d+)$/);
+    const match = line.match(/^H\|([^|]+)\|(\d{3}) ([0-9.]+)$/);
     if (!match) continue;
+    const seconds = Number(match[3]);
     checks.set(match[1] ?? "", {
       httpStatus: Number(match[2]),
-      responseMs: Number(match[3]),
+      responseMs: Number.isFinite(seconds)
+        ? Math.min(60_000, Math.max(0, Math.round(seconds * 1000)))
+        : 0,
     });
   }
   return checks;

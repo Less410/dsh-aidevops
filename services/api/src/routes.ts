@@ -6,6 +6,7 @@ import { analyzeRun, chat } from "./ai.js";
 import {
   createApplication,
   deleteApplication,
+  findReusableApplication,
   getApplicationEnv,
   getApplicationEnvStatus,
   listApplications,
@@ -2109,8 +2110,11 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
         typeof body.appName === "string" && body.appName.trim()
           ? body.appName.trim().slice(0, 80)
           : repository.name;
-      let application = listApplications().find(
-        (item) => item.name === appName,
+      let application = findReusableApplication(
+        repository.id,
+        appName,
+        "web",
+        environment,
       );
       if (!application) {
         const usedPorts = new Set(

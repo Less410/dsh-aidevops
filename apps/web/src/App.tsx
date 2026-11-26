@@ -1739,6 +1739,7 @@ function ConsoleShell({
         <AppFormModal
           types={data.appTypes}
           repositories={data.repositories}
+          applications={data.applications}
           application={editingApplication}
           initialType={newAppType}
           onClose={() => setAppModalOpen(false)}
@@ -2673,6 +2674,7 @@ function AppsPage({
 function AppFormModal({
   types,
   repositories,
+  applications,
   application,
   initialType,
   onClose,
@@ -2681,6 +2683,7 @@ function AppFormModal({
 }: {
   types: AppTypeDefinition[];
   repositories: Repository[];
+  applications: Application[];
   application: Application | null;
   initialType?: string;
   onClose: () => void;
@@ -2695,6 +2698,9 @@ function AppFormModal({
   const [name, setName] = useState(application?.name ?? "");
   const [repositoryId, setRepositoryId] = useState(
     application?.repositoryId ?? "",
+  );
+  const repositoryApplications = applications.filter(
+    (item) => item.repositoryId === repositoryId && item.id !== application?.id,
   );
   const [targetProvider, setTargetProvider] = useState(
     application?.targetProvider ?? "",
@@ -2939,6 +2945,13 @@ function AppFormModal({
                 </option>
               ))}
             </select>
+            {repositoryId && repositoryApplications.length > 0 && (
+              <small className="field-hint">
+                该仓库已有应用：
+                {repositoryApplications.map((item) => item.name).join("、")}。
+                如果是同一个应用，请直接编辑现有应用；只有确实需要独立配置时才新建。
+              </small>
+            )}
           </label>
           <label>
             目标云厂商

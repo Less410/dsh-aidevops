@@ -222,6 +222,16 @@ AI 采用“证据优先”的模式：
 
 对应实现：`services/api/src/delivery-target.ts` 的 `resolveDeliveryServer()`，由 `test/delivery-target.test.ts` 覆盖显式指定、仓库绑定、失效绑定、空服务器等场景。
 
+### 4.11 应用唯一性与智能体复用（已实现）
+
+- **名称唯一**：非演示应用的应用名称全局唯一，避免同一名称出现多条记录；
+- **目标唯一**：非演示应用在同一仓库、同一应用类型、同一环境下只允许一条记录；开发、预发、生产可并存，但同一环境不能重复；
+- **双重校验**：新建/编辑应用先经过服务端校验，SQLite 插入与更新触发器再兜底；绕过 API 直接写库同样会被拒绝；
+- **智能体复用**：`/api/agent/deliver` 按“仓库 + 应用类型”查找已有应用，优先复用同环境，只有首次创建才使用请求里的 `appName`；
+- **前端提示**：关联仓库下拉框下方列出该仓库已有应用，提醒直接编辑现有应用。
+
+对应实现：`apps.ts` 的 `findReusableApplication()`、`applicationConflict()` 与 SQLite 触发器 `trg_applications_unique_insert` / `trg_applications_unique_update`；由 `test/applications.test.ts` 覆盖。
+
 ## 5. 权限与安全模型
 
 ### 5.1 当前实际实现

@@ -432,6 +432,25 @@ export function getApplication(id: string): ApplicationRecord | undefined {
   return row ? rowToApplication(row) : undefined;
 }
 
+export function findReusableApplication(
+  repositoryId: string,
+  appName: string,
+  appType = "web",
+  environment = "",
+): ApplicationRecord | undefined {
+  const applications = listApplications().filter((item) => !item.isDemo);
+  const sameTarget = applications.filter(
+    (item) => item.repositoryId === repositoryId && item.appType === appType,
+  );
+  return (
+    (environment
+      ? sameTarget.find((item) => item.environment === environment)
+      : undefined) ??
+    sameTarget[0] ??
+    applications.find((item) => item.name === appName)
+  );
+}
+
 export interface ApplicationEnvStatus {
   configured: boolean;
   variableCount: number;
@@ -565,6 +584,60 @@ export interface SaveApplicationInput {
   fields: Record<string, unknown>;
 }
 
+const environmentLabels: Record<string, string> = {
+  development: "开发",
+  staging: "预发",
+  production: "生产",
+};
+
+function applicationConflict(
+  input: SaveApplicationInput,
+  excludeId = "",
+): string | null {
+  const duplicateName = db
+    .prepare(`
+      SELECT name FROM applications
+      WHERE is_demo = 0 AND id <> ?
+        AND lower(trim(name)) = lower(trim(?))
+      LIMIT 1
+    `)
+    .get(excludeId, input.name) as { name: string } | undefined;
+  if (duplicateName) {
+    return `已有同名应用“${duplicateName.name}”。请直接编辑或发布它，不要重复创建。`;
+  }
+  if (!input.repositoryId) {
+    return null;
+  }
+  const duplicateTarget = db
+    .prepare(`
+      SELECT name FROM applications
+      WHERE is_demo = 0 AND id <> ? AND repository_id = ?
+        AND app_type = ? AND environment = ?
+      LIMIT 1
+    `)
+    .get(
+      excludeId,
+      input.repositoryId,
+      input.appType,
+      input.environment,
+    ) as { name: string } | undefined;
+  if (!duplicateTarget) {
+    return null;
+  }
+  const label = environmentLabels[input.environment] ?? input.environment;
+  return `该仓库在${label}环境已有应用“${duplicateTarget.name}”。请直接编辑或发布它，不要重复创建。`;
+}
+
+function rethrowDuplicate(error: unknown): never {
+  if (
+    error instanceof Error &&
+    error.message.startsWith("duplicate application")
+  ) {
+    throw new Error("应用与已有记录重复，请刷新页面后直接编辑已有应用。");
+  }
+  throw error;
+}
+
 export function createApplication(
   input: SaveApplicationInput,
 ): ApplicationRecord {
@@ -576,22 +649,31 @@ export function createApplication(
     throw new Error("所选代码仓库不存在。");
   }
 
+  const conflict = applicationConflict(input);
+  if (conflict) {
+    throw new Error(conflict);
+  }
+
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const fields = normalizeFields(definition, input.fields);
-  insertApplication.run(
-    id,
-    input.name,
-    input.appType,
-    input.repositoryId,
-    input.targetProvider,
-    input.environment,
-    JSON.stringify(fields),
-    "configured",
-    0,
-    now,
-    now,
-  );
+  try {
+    insertApplication.run(
+      id,
+      input.name,
+      input.appType,
+      input.repositoryId,
+      input.targetProvider,
+      input.environment,
+      JSON.stringify(fields),
+      "configured",
+      0,
+      now,
+      now,
+    );
+  } catch (error) {
+    rethrowDuplicate(error);
+  }
   const application = getApplication(id);
   if (!application) {
     throw new Error("应用创建后无法读取，请重试。");
@@ -614,22 +696,37 @@ export function updateApplication(
   if (input.repositoryId && !getRepository(input.repositoryId)) {
     throw new Error("所选代码仓库不存在。");
   }
+  const identityChanged =
+    existing.name !== input.name ||
+    existing.repositoryId !== input.repositoryId ||
+    existing.appType !== input.appType ||
+    existing.environment !== input.environment;
+  if (identityChanged) {
+    const conflict = applicationConflict(input, id);
+    if (conflict) {
+      throw new Error(conflict);
+    }
+  }
   const fields = normalizeFields(definition, input.fields);
-  db.prepare(`
-    UPDATE applications
-    SET name = ?, app_type = ?, repository_id = ?, target_provider = ?,
-        environment = ?, fields_json = ?, updated_at = ?
-    WHERE id = ?
-  `).run(
-    input.name,
-    input.appType,
-    input.repositoryId,
-    input.targetProvider,
-    input.environment,
-    JSON.stringify(fields),
-    new Date().toISOString(),
-    id,
-  );
+  try {
+    db.prepare(`
+      UPDATE applications
+      SET name = ?, app_type = ?, repository_id = ?, target_provider = ?,
+          environment = ?, fields_json = ?, updated_at = ?
+      WHERE id = ?
+    `).run(
+      input.name,
+      input.appType,
+      input.repositoryId,
+      input.targetProvider,
+      input.environment,
+      JSON.stringify(fields),
+      new Date().toISOString(),
+      id,
+    );
+  } catch (error) {
+    rethrowDuplicate(error);
+  }
   return getApplication(id);
 }
 
