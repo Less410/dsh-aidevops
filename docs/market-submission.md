@@ -15,7 +15,7 @@ The community catalog ([awesome-dsh-plugin](https://github.com/awesome-dsh-plugi
 
 ```sh
 npm login          # once
-npm publish        # publishes dsh-ai-devops@0.1.0 (name is free on npm as of 2026-11-10)
+npm publish        # publishes dsh-ai-devops@0.1.1 (name is free on npm as of 2026-11-10)
 ```
 
 `prepublishOnly` is intentionally absent — the package has no build step (plain ESM). `@deepseek-ai/dsh-tools` is declared as a **peerDependency**: it is supplied by the DSH host at runtime and only installed locally for the test suite.
@@ -29,8 +29,8 @@ url: https://github.com/Less410/dsh-aidevops
 name: Less410/dsh-aidevops
 category: dev
 description:
-  en: Bridge an AI DevOps control plane into DSH with four ai_devops tools for health, delivery status, cloud resources and delivery tasks.
-  zh: 把 AI DevOps 控制面接入 DSH，提供四个工具：平台健康、交付状态、云资源与交付任务。
+  en: Bridge an AI DevOps control plane into DSH with four ai_devops tools for health, delivery status, cloud resources and delivery tasks; application creation is duplicate-safe and agent deliveries reuse an existing app.
+  zh: 把 AI DevOps 控制面接入 DSH，提供四个工具：平台健康、交付状态、云资源与交付任务；应用创建防重，智能体交付复用已有应用。
 ```
 
 PR title: `Add dsh-ai-devops`. Do not edit the generated READMEs — the maintainers regenerate them.
@@ -38,7 +38,7 @@ PR title: `Add dsh-ai-devops`. Do not edit the generated READMEs — the maintai
 ## 4. What reviewers check
 
 - `package.json` declares `dsh.bundle` (this repo does).
-- The description matches the code (four tools; read-only except `ai_devops_deliver`; production still requires platform approval).
+- The description matches the code (four tools; read-only except `ai_devops_deliver`; duplicate-safe application reuse; production still requires platform approval).
 - Repo is active, has real code, and carries the `dsh-plugin` topic.
 
 After the merge the catalog is regenerated on `main`; the plugin then appears in dshmarket (Discover tab) and in any DSH that adds `https://cdn.jsdelivr.net/npm/dsh-plugin-catalog/index.json` as an index source.

@@ -1,7 +1,7 @@
 {
   "name": "dsh-ai-devops",
-  "version": "0.1.0",
-  "description": "Bridge an AI DevOps control plane into DeepSeek Harness: native ai_devops_* tools for platform health, agent deployments, synced cloud resources and delivery tasks.",
+  "version": "0.1.1",
+  "description": "Bridge an AI DevOps control plane into DeepSeek Harness: native ai_devops_* tools for platform health, agent deployments, synced cloud resources, delivery tasks and duplicate-safe application reuse.",
   "type": "module",
   "main": "index.js",
   "exports": {

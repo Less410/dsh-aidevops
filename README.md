@@ -2,7 +2,7 @@
 
 English | [中文](#中文)
 
-Bring an [AI DevOps](https://gitee.com/lees410/aidevops) control plane into **DeepSeek Harness** as native tools — no MCP client, no child process.
+Bring an [AI DevOps](https://github.com/Less410/dsh-aidevops/tree/app) control plane into **DeepSeek Harness** as native tools — no MCP client, no child process.
 
 The plugin registers four `ai_devops_*` tools that call the platform's agent API (the same contract as the platform's MCP bridge). The control plane is expected locally or on your intranet, by default at `http://127.0.0.1:8787`.
 
@@ -21,7 +21,7 @@ The plugin registers four `ai_devops_*` tools that call the platform's agent API
 
 ## What is AI DevOps?
 
-[AI DevOps](https://gitee.com/lees410/aidevops) is a self-hosted, multi-cloud delivery and operations control plane for development teams. It brings repositories, applications, release pipelines, versions and rollbacks, cloud resources, databases, servers, incidents, approvals and audit into one browser workspace, so a small team can run the whole commit -> build -> deploy -> observe -> roll back loop without stitching together a cloud console, CI and a pile of scripts.
+[AI DevOps](https://github.com/Less410/dsh-aidevops/tree/app) is a self-hosted, multi-cloud delivery and operations control plane for development teams. It brings repositories, applications, release pipelines, versions and rollbacks, cloud resources, databases, servers, incidents, approvals and audit into one browser workspace, so a small team can run the whole commit -> build -> deploy -> observe -> roll back loop without stitching together a cloud console, CI and a pile of scripts.
 
 The platform is built around a few hard rules:
 
@@ -34,7 +34,9 @@ What the browser workspace covers: overview, code repositories, application mana
 
 This plugin is the DSH-side adapter: it calls the platform's scoped agent API so the DeepSeek Harness agent can do those four read/deliver operations without an MCP client. The platform itself is installed separately (Windows start script, `pnpm`, or Docker Compose) and is not bundled with this package.
 
-Read more: [architecture and security boundaries](https://gitee.com/lees410/aidevops/blob/master/docs/architecture.md) · [zero-code beginner guide](https://gitee.com/lees410/aidevops/blob/master/docs/beginner-guide.md).
+Application creation is duplicate-safe: a non-demo application name is unique, and each repository + application type + environment can hold only one application. Agent deliveries reuse an existing application of the same repository and type instead of creating a duplicate; `appName` only applies when the first application is created. See [architecture §4.11](https://github.com/Less410/dsh-aidevops/blob/app/docs/architecture.md#411-应用唯一性与智能体复用已实现).
+
+Read more: [architecture and security boundaries](https://github.com/Less410/dsh-aidevops/blob/app/docs/architecture.md) · [zero-code beginner guide](https://github.com/Less410/dsh-aidevops/blob/app/docs/beginner-guide.md).
 
 ## Tools
 
@@ -78,7 +80,7 @@ CPU 12.5% · 内存 41.2% · 指标状态 ok · 采集 2026-11-12T02:40:00.000Z
 | --- | --- | --- | --- |
 | `repositoryUrl` | string | yes | Repository HTTPS URL, e.g. `https://gitee.com/example/your-repo.git` |
 | `repositoryName` | string | no | Repository name registered in AI DevOps |
-| `appName` | string | no | Application name; created by the platform when missing |
+| `appName` | string | no | Application name; reused automatically when the repository already has an app of this type, otherwise used when creating the first one |
 | `serverId` / `serverName` / `serverHost` | string | no | Target server; omit to use the server bound to the repository |
 | `environment` | string | no | `development`, `staging` (default) or `production` — production needs an administrator's approval |
 | `description` | string | no | What this delivery is about |
@@ -193,11 +195,11 @@ MIT
 
 ## 中文
 
-把 **AI DevOps** 控制面（默认 `http://127.0.0.1:8787`，源码 [gitee.com/lees410/aidevops](https://gitee.com/lees410/aidevops)）接入 **DeepSeek Harness**，注册 4 个原生 `ai_devops_*` 工具，不需要 MCP 客户端、不起子进程。接口契约与平台自带的 MCP 桥一致。
+把 **AI DevOps** 控制面（默认 `http://127.0.0.1:8787`，源码 [github.com/Less410/dsh-aidevops](https://github.com/Less410/dsh-aidevops/tree/app)）接入 **DeepSeek Harness**，注册 4 个原生 `ai_devops_*` 工具，不需要 MCP 客户端、不起子进程。接口契约与平台自带的 MCP 桥一致。
 
 ### AI DevOps 是什么
 
-[AI DevOps](https://gitee.com/lees410/aidevops) 是一个可自托管的多云研发交付与运维控制面：把代码仓库、应用、发布流水线、版本与回滚、云资源、数据库、服务器、故障、审批和审计收进一个浏览器工作台，让小团队不必在云控制台、CI 和一堆脚本之间来回切换，就能跑完“提交 → 构建 → 发布 → 观测 → 回滚”的闭环。
+[AI DevOps](https://github.com/Less410/dsh-aidevops/tree/app) 是一个可自托管的多云研发交付与运维控制面：把代码仓库、应用、发布流水线、版本与回滚、云资源、数据库、服务器、故障、审批和审计收进一个浏览器工作台，让小团队不必在云控制台、CI 和一堆脚本之间来回切换，就能跑完“提交 → 构建 → 发布 → 观测 → 回滚”的闭环。
 
 平台的几条硬规则：
 
@@ -210,7 +212,9 @@ MIT
 
 本插件是 DSH 侧适配器：调用平台的受限智能体接口，让 DeepSeek Harness 智能体无需 MCP 客户端即可完成上述 4 个查询/交付操作。平台本身需单独安装（Windows 启动脚本、`pnpm` 或 Docker Compose），不包含在本插件包内。
 
-延伸阅读：[架构与安全边界](https://gitee.com/lees410/aidevops/blob/master/docs/architecture.md) · [零代码使用指南](https://gitee.com/lees410/aidevops/blob/master/docs/beginner-guide.md)。
+应用创建已做防重：非演示应用名称全局唯一，同一仓库 + 应用类型 + 环境只允许一个应用；智能体交付会复用同仓库、同类型的已有应用，`appName` 只在首次创建时使用，不会因为应用名与仓库名不同而重复建应用。见[架构 4.11](https://github.com/Less410/dsh-aidevops/blob/app/docs/architecture.md#411-应用唯一性与智能体复用已实现)。
+
+延伸阅读：[架构与安全边界](https://github.com/Less410/dsh-aidevops/blob/app/docs/architecture.md) · [零代码使用指南](https://github.com/Less410/dsh-aidevops/blob/app/docs/beginner-guide.md)。
 
 ### 工具
 
@@ -223,7 +227,7 @@ MIT
 
 `ai_devops_resources` 参数：`accountId`（可选，云账号 ID）。返回 `{ ok, count, summary, resources }`，`summary` 是可直接展示的逐条资源摘要（资源名、区域、账号、状态、CPU/内存与采集时间）。
 
-`ai_devops_deliver` 参数：`repositoryUrl`（必填，仓库 HTTPS 地址）、`repositoryName`、`appName`、`serverId`/`serverName`/`serverHost`、`environment`（`development`/`staging`/`production`，默认 staging）、`description`。返回 `{ ok, message, result }`，`message` 是平台给用户的自然语言结果。
+`ai_devops_deliver` 参数：`repositoryUrl`（必填，仓库 HTTPS 地址）、`repositoryName`、`appName`（同一仓库已有同类型应用时自动复用，只有首次创建才使用）、`serverId`/`serverName`/`serverHost`、`environment`（`development`/`staging`/`production`，默认 staging）、`description`。返回 `{ ok, message, result }`，`message` 是平台给用户的自然语言结果。
 
 ### 前置条件
 
