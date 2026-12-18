@@ -15,7 +15,7 @@ The community catalog ([awesome-dsh-plugin](https://github.com/awesome-dsh-plugi
 
 ```sh
 npm login          # once
-npm publish        # publishes dsh-ai-devops@0.1.1 (name is free on npm as of 2026-11-10)
+npm publish        # publishes dsh-ai-devops@0.1.2 (name is free on npm as of 2026-11-10)
 ```
 
 `prepublishOnly` is intentionally absent — the package has no build step (plain ESM). `@deepseek-ai/dsh-tools` is declared as a **peerDependency**: it is supplied by the DSH host at runtime and only installed locally for the test suite.
