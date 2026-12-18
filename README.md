@@ -91,7 +91,7 @@ Returns `{ ok, message, result }`, where `message` is the platform's own human-r
 
 - An AI DevOps control plane reachable from this machine (default `http://127.0.0.1:8787`).
 - An **agent token** created in AI DevOps: **平台设置 → 智能体对接 → 创建智能体令牌**. The token is scoped to agent endpoints; it cannot approve, run cloud changes, read cloud secrets or change platform settings.
-- DeepSeek Harness `0.3.x` (tested with desktop `0.3.0-rc.3`, `@deepseek-ai/dsh-tools` `0.3.0-rc.3`) and Node.js `>= 20`.
+- DeepSeek Harness `0.3.x` (tested with desktop `0.3.0-rc.3` and `0.3.0-rc.4`; dev toolchain `@deepseek-ai/dsh-tools` `0.3.0-rc.3`) and Node.js `>= 20`.
 
 ## Install
 
@@ -157,12 +157,12 @@ The agent must not call `ai_devops_deliver` on its own: delivery is explicit-req
 | `请求失败（HTTP 401）` / token rejected | The token was revoked or belongs to another deployment. Revoke it in the platform and create a new one. |
 | `production` delivery stays pending | Production deliveries are human-in-the-loop by design. Approve it in the AI DevOps browser; the agent cannot approve. |
 | Tools never appear in a conversation | The bundle did not load: check **Plugins** in DSH, confirm the `dsh-ai-devops` row exists in the profile, then restart the host. |
-| Incompatible-version error after upgrading DSH | Upgrade the plugin to `0.1.2+`. That release adapts the manifest and tool smoke harness to DSH `0.3.0-rc.3`; the old `0.1.1` manifest accepts DSH `0.2.x` only. |
+| Incompatible-version error after upgrading DSH | Upgrade the plugin to `0.1.2+`. That release adapts the manifest and tool smoke harness to DSH `0.3` (verified on desktop `0.3.0-rc.3` and `0.3.0-rc.4`); the old `0.1.1` manifest accepts DSH `0.2.x` only. |
 | Delivery rejected because the repository is unknown | Register the repository in AI DevOps first, or pass `appName` / `serverName` explicitly. |
 
 ## Compatibility
 
-- Manifest targets DSH `0.3` (`^0.3.0-rc.3`). Verified with DeepSeek Harness desktop `0.3.0-rc.3` and `@deepseek-ai/dsh-tools` `0.3.0-rc.3`; version `0.1.1` and earlier target DSH `0.2` only.
+- Manifest targets DSH `0.3` (`^0.3.0-rc.3`). Verified with DeepSeek Harness desktop `0.3.0-rc.3` and `0.3.0-rc.4`; the dev toolchain pins `@deepseek-ai/dsh-tools` `0.3.0-rc.3`. Version `0.1.1` and earlier target DSH `0.2` only.
 - `@deepseek-ai/dsh-tools` is a **peer dependency** supplied by the host; the published package never bundles a second copy of the host core packages.
 - Supports Linux, macOS and Windows hosts. Node.js `>= 20` is required (`fetch` and `AbortSignal.timeout`).
 
@@ -236,7 +236,7 @@ MIT
 
 - 本机或内网可访问的 AI DevOps 控制面（默认 `http://127.0.0.1:8787`）。
 - 在 AI DevOps「平台设置 → 智能体对接」里创建的**智能体令牌**。令牌只能调用智能体接口，不能审批、不能执行云变更、不能读取云密钥或修改平台设置。
-- DeepSeek Harness `0.3.x`（实测桌面版 `0.3.0-rc.3`，`@deepseek-ai/dsh-tools` `0.3.0-rc.3`），Node.js `>= 20`。
+- DeepSeek Harness `0.3.x`（实测桌面版 `0.3.0-rc.3`、`0.3.0-rc.4`；开发工具链为 `@deepseek-ai/dsh-tools` `0.3.0-rc.3`），Node.js `>= 20`。
 
 ### 安装
 
@@ -287,7 +287,7 @@ AI_DEVOPS_AGENT_TOKEN=aid_xxxxxxxxxxxxxxxx
 | `请求失败（HTTP 401）` | 令牌已被撤销或属于别的部署；到平台重新创建 |
 | production 交付一直待审批 | 生产发布是人工在环设计，需管理员在平台审批，智能体无法审批 |
 | 对话里看不到这些工具 | bundle 没加载：在 DSH「插件」里确认已安装并重启宿主 |
-| DSH 升级后提示版本不兼容 | 升级到 `0.1.2+`。该版本已适配 DSH `0.3.0-rc.3` 的清单与工具冒烟；旧版 `0.1.1` 的清单只接受 DSH `0.2.x` |
+| DSH 升级后提示版本不兼容 | 升级到 `0.1.2+`。该版本已适配 DSH `0.3` 的清单与工具冒烟（实测 `0.3.0-rc.3`、`0.3.0-rc.4`）；旧版 `0.1.1` 的清单只接受 DSH `0.2.x` |
 | 提示仓库未登记 | 先在 AI DevOps 里登记仓库，或显式传 `appName` / `serverName` |
 
 ### 开发
@@ -300,6 +300,6 @@ npm test      # 单元测试 + 清单检查：mock fetch，不发网络请求
 npm run smoke # 集成冒烟：DSH 0.3 ToolsService + NativeToolRegistry + 运行中的平台
 ```
 
-`npm run smoke` 需要平台在运行并配置 `AI_DEVOPS_AGENT_TOKEN`。`npm test` 在能读取 DSH 安装目录（如使用 `ELECTRON_RUN_AS_NODE=1` 和 DSH 自带的 Node）时，会直接调用 DSH 的真实兼容性校验器检查清单；普通 Node 读不到 `app.asar`，该项会跳过，其余清单断言仍会运行。
+`npm run smoke` 需要平台在运行并配置 `AI_DEVOPS_AGENT_TOKEN`。`npm test` 在能读取 DSH 安装目录（如使用 `ELECTRON_RUN_AS_NODE=1` 和 DSH 自带的 Node）时，会读取当前已安装 DSH 的版本并直接调用其真实兼容性校验器检查清单；普通 Node 读不到 `app.asar`，该项会跳过，其余清单断言仍会运行。
 
 MIT License.

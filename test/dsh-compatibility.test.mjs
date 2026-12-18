@@ -20,14 +20,18 @@ test("pins the DSH 0.3 runtime range and installed toolchain", () => {
 // DSH 0.3 owns both the manifest gate and defineTool construction. Verify the
 // shipped manifest against the actual runtime instead of restating its SemVer rules.
 test(
-  "plugin manifest passes the installed DSH 0.3.0-rc.3 compatibility gate",
-  { skip: !appBootEntry || !existsSync(appBootEntry) },
+  "plugin manifest passes the installed DSH 0.3 runtime compatibility gate",
+  { skip: !dshInstallDir || !appBootEntry || !existsSync(appBootEntry) },
   async () => {
     const { evaluatePluginCompatibility } = await import(pathToFileURL(appBootEntry).href);
+    const installedDshVersion = JSON.parse(
+      readFileSync(join(dshInstallDir, "package.json"), "utf8"),
+    ).version;
+    assert.match(installedDshVersion, /^0\.3\./, "expected an installed DSH 0.3 runtime");
     assert.equal(
-      evaluatePluginCompatibility(packageJson, {}, targetDshVersion),
+      evaluatePluginCompatibility(packageJson, {}, installedDshVersion),
       undefined,
-      "the manifest still rejects the installed DSH runtime",
+      `the manifest rejects the installed DSH ${installedDshVersion}`
     );
   },
 );
